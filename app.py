@@ -153,7 +153,7 @@ def add_pwa(resp):
 
 @app.route("/manifest.json")
 def manifest():
-    return jsonify({"name":"Mis Gastos","short_name":"Gastos","start_url":"/","display":"standalone","background_color":"#7c3aed","theme_color":"#7c3aed","icons":[{"src":"/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]})
+    return jsonify({"name":"Mis Gastos","short_name":"Gastos","start_url":"/jonathan","display":"standalone","background_color":"#7c3aed","theme_color":"#7c3aed","icons":[{"src":"/icon.png","sizes":"512x512","type":"image/png","purpose":"any"}]})
 
 @app.route("/sw.js")
 def sw():
@@ -162,5 +162,15 @@ def sw():
 @app.route("/icon.svg")
 def icon():
     return Response('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="100" fill="#7c3aed"/><text x="50%" y="55%" font-size="220" text-anchor="middle" fill="white" font-family="Arial" font-weight="bold">$</text></svg>', mimetype="image/svg+xml")
+   import zlib, struct
+@app.route("/icon.png")
+def icon_png():
+    w=h=512
+    raw=b''.join(b'\x00'+bytes([124,58,237,255])*w for _ in range(h))
+    def chunk(t,d):
+        c=struct.pack('>I',len(d))+t+d
+        return c+struct.pack('>I',zlib.crc32(t+d)&0xffffffff)
+    png=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',w,h,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(raw))+chunk(b'IEND',b'')
+    return Response(png,mimetype="image/png")
 if __name__ == "__main__":
     app.run(debug=True)
