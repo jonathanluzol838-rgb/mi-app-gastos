@@ -137,6 +137,30 @@ def agregar(usuario):
     usuarios[usuario]["balance"] -= monto
     usuarios[usuario]["gastos"].append({"nombre": nombre, "monto": monto})
     return redirect(f"/{usuario}")
+from flask import jsonify, Response
 
+@app.after_request
+def add_pwa(resp):
+    if resp.mimetype == "text/html" and resp.status_code == 200:
+        try:
+            body = resp.get_data(as_text=True)
+            if "manifest.json" not in body:
+                body = body.replace("</head>", '<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#7c3aed"><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js")</script></head>')
+                resp.set_data(body)
+        except:
+            pass
+    return resp
+
+@app.route("/manifest.json")
+def manifest():
+    return jsonify({"name":"Mis Gastos","short_name":"Gastos","start_url":"/","display":"standalone","background_color":"#7c3aed","theme_color":"#7c3aed","icons":[{"src":"/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]})
+
+@app.route("/sw.js")
+def sw():
+    return Response("self.addEventListener('fetch',function(e){})", mimetype="application/javascript")
+
+@app.route("/icon.svg")
+def icon():
+    return Response('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="100" fill="#7c3aed"/><text x="50%" y="55%" font-size="220" text-anchor="middle" fill="white" font-family="Arial" font-weight="bold">$</text></svg>', mimetype="image/svg+xml")
 if __name__ == "__main__":
     app.run(debug=True)
